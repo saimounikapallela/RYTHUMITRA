@@ -570,6 +570,7 @@ if st.session_state["show_voice_entry"]:
 
     audio_data = st.audio_input("Tap to record your voice")
 
+    
     if audio_data is not None:
         st.audio(audio_data)
 
@@ -586,8 +587,12 @@ if st.session_state["show_voice_entry"]:
                     temp_path = temp_audio.name
 
                 language_code = "te-IN" if language == "Telugu" else "en-IN"
+
                 if not GNANI_API_KEY:
-                    st.warning("Gnani API key not configured. Voice transcription is unavailable.")
+                    st.warning(
+                        "Gnani API key not configured. "
+                        "Voice transcription is unavailable."
+                    )
                     st.stop()
 
                 client = GnaniSTTClient(api_key=GNANI_API_KEY)
@@ -599,29 +604,30 @@ if st.session_state["show_voice_entry"]:
                     )
 
                 if result.get("success") and result.get("transcript"):
+
                     transcript = result["transcript"]
 
                     st.success("Voice converted successfully!")
                     st.markdown("### 📝 Recognized Farm Entry")
+                    st.info(f"🎙️ {transcript}")
 
-                st.info(
-                    f"🎙️ {transcript}"
-                )
+                    st.session_state["recognized_transcript"] = transcript
 
-                st.session_state["recognized_transcript"] = transcript
-                    # Extract transaction amount
-                    
                     # Extract amount from digits or Telugu number words
-                amount_match = re.search(r'\d[\d,]*', transcript)
+                    amount_match = re.search(r'\d[\d,]*', transcript)
 
-                if amount_match:
-                     amount = int(amount_match.group().replace(",", ""))
-                else:
+                    if amount_match:
+                        amount = int(
+                            amount_match.group().replace(",", "")
+                        )
+                    else:
                         amount = telugu_number_to_int(transcript)
 
                     if amount is not None and amount > 0:
 
-                        transaction_type, detected_category = understand_transaction(transcript)
+                        transaction_type, detected_category = understand_transaction(
+                            transcript
+                        )
 
                         st.session_state["voice_transaction"] = {
                             "type": transaction_type,
@@ -636,7 +642,9 @@ if st.session_state["show_voice_entry"]:
                         st.warning("Amount not detected. Please try again.")
 
                 else:
-                    st.error("Could not understand the recording. Please try again.")
+                    st.error(
+                        "Could not understand the recording. Please try again."
+                    )
 
             except Exception as error:
                 st.error(f"Something went wrong: {error}")
@@ -644,8 +652,6 @@ if st.session_state["show_voice_entry"]:
             finally:
                 if temp_path and os.path.exists(temp_path):
                     os.remove(temp_path)
-
-
 
 
     # Confirm and save voice transaction
