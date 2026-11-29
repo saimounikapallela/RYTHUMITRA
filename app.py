@@ -2,6 +2,7 @@
 import streamlit as st
 import sqlite3
 from datetime import date
+from reminder import get_reminder_settings, get_reminder_message
 
 import io
 import re
@@ -242,6 +243,143 @@ def get_totals():
 # Create database if it doesn't exist
 create_database()
 
+# Daily Farmer Reminder
+st.divider()
+st.subheader("🔔 Daily Farm Reminder")
+
+reminder_settings = get_reminder_settings()
+
+reminder_enabled = st.toggle(
+    "Enable daily reminder",
+    value=reminder_settings["enabled"]
+)
+
+reminder_time = st.time_input(
+    "Reminder time",
+    value=reminder_settings["reminder_time"]
+)
+
+reminder_language = st.selectbox(
+    "Reminder language",
+    ["Telugu", "English"]
+)
+
+title, message = get_reminder_message(reminder_language)
+
+st.info(f"🔔 **{title}**\n\n{message}")
+
+if st.button("🔔 Test Reminder Bell"):
+    st.audio(
+        "bell.wav",
+        format="audio/wav",
+        autoplay=True
+    )
+    st.success("🔔 Reminder bell played!")
+st.markdown(
+    """
+    <div style="background:#E8F5E9; padding:25px;
+    border-radius:15px; text-align:center;">
+        <h1 style="color:#267A3E;">🌾 RythuLekha AI</h1>
+        <h3 style="color:#356B45;">మీ వ్యవసాయ లెక్కలు – మీ మాటల్లో</h3>
+        <p style="color:#356B45;">
+            Your smart farming income and expense assistant
+        </p>
+    </div>
+    """,
+    unsafe_allow_html=True
+)
+
+# Today's Financial Summary
+st.divider()
+st.subheader("📊 Today's Farm Summary")
+
+conn = sqlite3.connect("rythulekha.db")
+cursor = conn.cursor()
+
+today = date.today().strftime("%Y-%m-%d")
+
+cursor.execute("""
+    SELECT
+        COALESCE(SUM(CASE
+            WHEN LOWER(transaction_type) = 'income'
+            THEN amount ELSE 0 END), 0),
+        COALESCE(SUM(CASE
+            WHEN LOWER(transaction_type) = 'expense'
+            THEN amount ELSE 0 END), 0),
+        COUNT(*)
+    FROM transactions
+    WHERE transaction_date = ?
+""", (today,))
+
+today_income, today_expenses, today_count = cursor.fetchone()
+conn.close()
+
+balance = today_income - today_expenses
+
+col1, col2, col3 = st.columns(3)
+
+with col1:
+    st.metric("💰 Today's Income", f"₹{today_income:,.0f}")
+
+with col2:
+    st.metric("💸 Today's Expenses", f"₹{today_expenses:,.0f}")
+
+with col3:
+    st.metric("📝 Transactions", today_count)
+
+st.metric("🌱 Today's Balance", f"₹{balance:,.0f}")
+# Monthly Financial Summary
+st.divider()
+st.subheader("📅 This Month's Farm Summary")
+
+month_start = date.today().replace(day=1).strftime("%Y-%m-%d")
+
+conn = sqlite3.connect("rythulekha.db")
+cursor = conn.cursor()
+
+cursor.execute("""
+    SELECT
+        COALESCE(SUM(CASE
+            WHEN LOWER(transaction_type) = 'income'
+            THEN amount ELSE 0 END), 0),
+        COALESCE(SUM(CASE
+            WHEN LOWER(transaction_type) = 'expense'
+            THEN amount ELSE 0 END), 0)
+    FROM transactions
+    WHERE transaction_date >= ?
+""", (month_start,))
+
+month_income, month_expenses = cursor.fetchone()
+conn.close()
+
+month_balance = month_income - month_expenses
+
+col1, col2, col3 = st.columns(3)
+
+with col1:
+    st.metric("💰 Monthly Income", f"₹{month_income:,.0f}")
+
+with col2:
+    st.metric("💸 Monthly Expenses", f"₹{month_expenses:,.0f}")
+
+with col3:
+    st.metric("🌱 Monthly Balance", f"₹{month_balance:,.0f}")
+# Monthly Income vs Expense Chart
+st.markdown("### 📊 Income vs Expenses")
+
+chart_data = {
+    "Type": ["Income", "Expenses"],
+    "Amount": [month_income, month_expenses]
+}
+
+st.bar_chart(
+    chart_data,
+    x="Type",
+    y="Amount",
+    color="#2E8B57"
+)
+
+st.header("📝 Add a Transaction")
 
 # 6. Application interface
 st.title("🌾 RythuLekha AI")
@@ -405,19 +543,37 @@ if st.session_state["show_voice_entry"]:
 
 
 
-    st.write("Speak in Telugu or English to record your farming income or expenses.")
+    st.markdown(
+    """
+    <div style="background:#E8F5E9; padding:18px;
+    border-radius:12px; margin-bottom:15px;">
+        <h3 style="color:#267A3E;">🎙️ Record Your Farm Transactions</h3>
+        <p style="color:#356B45;">
+            మీ ఆదాయాలు, ఖర్చులను మీ మాటల్లో నమోదు చేయండి.
+        </p>
+        <p style="color:#356B45;">
+            Speak naturally in Telugu or English.
+        </p>
+    </div>
+    """,
+    unsafe_allow_html=True
+)
 
-    language = st.selectbox(
-        "Choose your language",
-        ["Telugu", "English"]
+    st.markdown("### 🌐 Select Your Language")
+
+    language = st.radio(
+        "Choose the language you want to speak",
+        ["Telugu", "English"],
+        horizontal=True
     )
+    
 
     audio_data = st.audio_input("Tap to record your voice")
 
     if audio_data is not None:
         st.audio(audio_data)
 
-        if st.button("Convert Voice to Text"):
+        if st.button("✨ Convert Voice to Text", use_container_width=True):
             temp_path = None
 
             try:
@@ -446,18 +602,21 @@ if st.session_state["show_voice_entry"]:
                     transcript = result["transcript"]
 
                     st.success("Voice converted successfully!")
-                    st.subheader("Recognized Text")
-                    st.write(transcript)
+                    st.markdown("### 📝 Recognized Farm Entry")
 
-                    st.session_state["recognized_transcript"] = transcript
+                st.info(
+                    f"🎙️ {transcript}"
+                )
+
+                st.session_state["recognized_transcript"] = transcript
                     # Extract transaction amount
                     
                     # Extract amount from digits or Telugu number words
-                    amount_match = re.search(r'\d[\d,]*', transcript)
+                amount_match = re.search(r'\d[\d,]*', transcript)
 
-                    if amount_match:
-                        amount = int(amount_match.group().replace(",", ""))
-                    else:
+                if amount_match:
+                     amount = int(amount_match.group().replace(",", ""))
+                else:
                         amount = telugu_number_to_int(transcript)
 
                     if amount is not None and amount > 0:
@@ -593,15 +752,18 @@ if st.session_state["show_voice_entry"]:
 
 # 10. Transaction history
 
+
 st.divider()
 st.header("📅 Transaction Calendar")
+st.caption("Select any date to view your farm's income and expenses.")
 
 selected_date = st.date_input(
-    "Select a date to view transactions",
+    "📆 Choose a date",
     value=date.today()
 )
 
 records = get_transactions()
+st.caption(f"📒 Total recorded transactions: {len(records)}")
 
 if records:
     table_data = []
@@ -610,21 +772,48 @@ if records:
         if str(record[0]) == str(selected_date):
             table_data.append({
                 "Date": record[0],
-                "Type": record[1],
+                "Type": "💰 Income" if str(record[1]).lower() == "income" else "💸 Expense",
                 "Description": record[2],
                 "Amount": f"₹{record[3]:,.2f}",
                 "Category": record[4]
             })
 
     if table_data:
+        st.success(f"Found {len(table_data)} transaction(s) for {selected_date.strftime('%d %B %Y')}.")
+
         st.dataframe(
             table_data,
             use_container_width=True,
             hide_index=True
         )
     else:
-        st.info("No transactions found for this date.")
+        st.info("🌱 No transactions found for this date. You can add them using the voice or manual entry option.")
 
 else:
-    st.info("No transactions recorded yet. Add your first transaction!")
-    
+    st.info("🌱 No transactions recorded yet. Add your first transaction!")
+# Recent Transactions
+st.divider()
+st.header("🕒 Recent Transactions")
+st.caption("Your latest 5 farm transactions")
+
+records = get_transactions()
+
+if records:
+    recent_data = []
+
+    for record in records[:5]:
+        recent_data.append({
+            "Date": record[0],
+            "Type": "💰 Income" if str(record[1]).lower() == "income" else "💸 Expense",
+            "Description": record[2],
+            "Amount": f"₹{record[3]:,.2f}",
+            "Category": record[4]
+        })
+
+    st.dataframe(
+        recent_data,
+        use_container_width=True,
+        hide_index=True
+    )
+else:
+    st.info("No recent transactions available.")
