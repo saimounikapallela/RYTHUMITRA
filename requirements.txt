@@ -1,0 +1,6 @@
+streamlit
+pandas
+numpy
+python-dotenv
+gnani-vachana
+gTTS
