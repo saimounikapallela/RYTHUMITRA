@@ -10,3 +10,5 @@ services:
     environment:
       - GNANI_API_KEY=${GNANI_API_KEY:-}
     restart: unless-stopped
+
+*.wav
