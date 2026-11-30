@@ -1,9 +1,9 @@
 
-from datetime import datetime, time
+from datetime import time
 
 
 def get_reminder_settings():
-    """Return the default daily reminder settings."""
+    """Default daily reminder settings."""
     return {
         "enabled": True,
         "reminder_time": time(20, 0),
@@ -12,7 +12,7 @@ def get_reminder_settings():
 
 
 def get_reminder_message(language="Telugu"):
-    """Return the farmer's daily reminder message."""
+    """Return the daily reminder message."""
 
     if language == "Telugu":
         return (
@@ -23,13 +23,4 @@ def get_reminder_message(language="Telugu"):
     return (
         "Remember your farm accounts! 🌱",
         "Have you recorded today's income and expenses?"
-    )
-
-
-def is_reminder_time(reminder_time):
-    """Check whether the current time matches the reminder time."""
-    now = datetime.now()
-    return (
-        now.hour == reminder_time.hour
-        and now.minute == reminder_time.minute
     )
