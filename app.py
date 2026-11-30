@@ -279,7 +279,7 @@ st.markdown(
     """
     <div style="background:#E8F5E9; padding:25px;
     border-radius:15px; text-align:center;">
-        <h1 style="color:#267A3E;">🌾 RythuLekha AI</h1>
+        <h1 style="color:#267A3E;">🌾 RythuMitra</h1>
         <h3 style="color:#356B45;">మీ వ్యవసాయ లెక్కలు – మీ మాటల్లో</h3>
         <p style="color:#356B45;">
             Your smart farming income and expense assistant
@@ -382,7 +382,7 @@ st.bar_chart(
 st.header("📝 Add a Transaction")
 
 # 6. Application interface
-st.title("🌾 RythuLekha AI")
+st.title("🌾 RythuMitra")
 st.subheader("మీ వ్యవసాయ ఆదాయ మరియు ఖర్చుల సహాయకుడు")
 st.write("Manage your farming income and expenses easily.")
 st.divider()
@@ -532,7 +532,7 @@ def telugu_number_to_int(text):
 st.markdown(
     """
     <div style="text-align:center; padding:25px 0 10px;">
-        <h1 style="color:#267A3E;">🌱 RythuLekha AI</h1>
+        <h1 style="color:#267A3E;">🌱 RythuMitra </h1>
         <p>మీ వ్యవసాయ లెక్కలు – మీ మాటల్లో</p>
     </div>
     """,
