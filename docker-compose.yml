@@ -1,12 +1,12 @@
 
 services:
-  rythulekha:
+  rythumitra:
     build: .
-    container_name: rythulekha-ai
+    container_name: rythumitra
     ports:
       - "8501:8501"
     volumes:
-      - ./rythulekha.db:/app/rythulekha.db
+      - ./rythumitra.db:/app/rythumitra.db
     environment:
       - GNANI_API_KEY=${GNANI_API_KEY:-}
     restart: unless-stopped

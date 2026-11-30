@@ -163,7 +163,7 @@ def understand_transaction(transcript):
 
 # 1. Page configuration
 st.set_page_config(
-    page_title="RythuLekha AI",
+    page_title="RythuMitra",
     page_icon="🌾",
     layout="wide"
 )
