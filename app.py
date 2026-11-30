@@ -457,11 +457,13 @@ with st.form("transaction_form"):
 
 # 9. Voice recording section
 
+
 def telugu_number_to_int(text):
     number_words = {
         "సున్నా": 0,
         "ఒకటి": 1,
         "ఒక": 1,
+        "ఒక్క": 1,
         "రెండు": 2,
         "మూడు": 3,
         "నాలుగు": 4,
@@ -476,37 +478,52 @@ def telugu_number_to_int(text):
         "పదమూడు": 13,
         "పద్నాలుగు": 14,
         "పదిహేను": 15,
+        "పదహారు": 16,
+        "పదిహేడు": 17,
+        "పద్దెనిమిది": 18,
+        "పంతొమ్మిది": 19,
         "ఇరవై": 20,
         "ముప్పై": 30,
         "నలభై": 40,
         "యాభై": 50,
-        "వంద": 100,
-        "వందలు": 100,
-        "వెయ్యి": 1000,
-        "వేలు": 1000
+        "అరవై": 60,
+        "డెబ్బై": 70,
+        "ఎనభై": 80,
+        "తొంభై": 90,
     }
 
+    text = text.replace(",", " ")
     words = text.split()
+
     total = 0
     current = 0
 
     for word in words:
-        if word in number_words:
-            value = number_words[word]
 
-            if value == 100:
-                current = max(current, 1) * 100
-            elif value == 1000:
-                current = max(current, 1) * 1000
-            else:
-                current += value
+        if word in number_words:
+            current += number_words[word]
+
+        elif word in ("వంద", "వందలు", "వందల"):
+            current = max(current, 1) * 100
+            total += current
+            current = 0
+
+        elif word in ("వెయ్యి", "వేలు", "వేల", "వేలలు"):
+            current = max(current, 1) * 1000
+            total += current
+            current = 0
+
+        elif word in ("లక్ష", "లక్షలు", "లక్షల"):
+            current = max(current, 1) * 100000
+            total += current
+            current = 0
 
         elif "రూపాయ" in word:
             break
 
     total += current
-    return total if total > 0 else None
 
+    return total if total > 0 else None
 
 # Voice Transaction
 
@@ -634,7 +651,16 @@ if st.session_state["show_voice_entry"]:
                             "amount": amount,
                             "transcript": transcript,
                             "category": detected_category
-                        }
+                          }
+
+                        st.success("Transaction details extracted!")
+
+                        st.markdown("### 📝 Confirm Your Transaction")
+
+                        st.write(f"🎙️ Voice message: {transcript}")
+                        st.write(f"💰 Amount: ₹{amount}")
+                        st.write(f"📂 Category: {detected_category}")
+                        st.write(f"📌 Type: {transaction_type}")
 
                         st.success("Transaction details extracted!")
 
